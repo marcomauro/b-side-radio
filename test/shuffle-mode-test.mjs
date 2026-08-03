@@ -12,7 +12,10 @@
 //   6. auto crossfade— an automatic section-boundary advance also fades out
 //                      and back IN to full volume (regression: the fade-out
 //                      must not be mistaken for the user's level)
-//   7. error cap     — after MAX_CONSECUTIVE_ERRORS unavailable episodes the
+//   7. episode mode  — switching to "puntata intera" picks a date only (no
+//                      "Parte N"), does NOT crossfade, ignores the section
+//                      boundary, and advances on the episode's natural end
+//   8. error cap     — after MAX_CONSECUTIVE_ERRORS unavailable episodes the
 //                      radio pauses with a warning toast
 //
 // Test rig notes (learned the hard way, do not re-discover):
@@ -291,8 +294,68 @@ async function main() {
   const autoEnd = autoVols[autoVols.length - 1];
   assert(autoEnd > 0.9, `volume returned to full after an auto-advance (end=${autoEnd.toFixed(2)})`);
 
-  // 7) ERROR CAP ------------------------------------------------------------
-  console.log('\n[7] Error cap: unavailable episodes pause the radio');
+  // 7) EPISODE MODE ---------------------------------------------------------
+  console.log('\n[7] Episode mode: whole episodes, date-only picks, no crossfade');
+  await page.waitForTimeout(3500);                       // let the prior fade settle
+  await page.evaluate(() => { document.getElementById('audio').volume = 1; });
+
+  // Switch mode through the UI (button in the bottom bar + popup)
+  await page.click('#modeBtn');
+  await page.click('.mode-option[data-mode="episode"]');
+  const modeAfter = await page.evaluate(() => localStorage.getItem('bsideradio-mode'));
+  assert(modeAfter === 'episode', 'episode mode selected and persisted');
+
+  // A jump now announces a date with NO section, and must not dip the volume
+  await page.click('#nextDay');
+  await page.waitForFunction(
+    () => /^Puntata del \d{2}\/\d{2}\/\d{4}$/.test((document.getElementById('toast').textContent || '').trim()),
+    { timeout: 5000 }
+  );
+  const epToast = (await toastTxt()).trim();
+  assert(!/Parte/.test(epToast), `pick is a whole episode, no section (${epToast})`);
+
+  const epVols = await page.evaluate(async () => {
+    const a = document.getElementById('audio');
+    const samples = [];
+    for (let i = 0; i < 30; i++) {                        // ~1.8s window
+      samples.push(a.volume);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    return samples;
+  });
+  assert(Math.min(...epVols) > 0.9,
+    `no crossfade in episode mode (min=${Math.min(...epVols).toFixed(2)})`);
+
+  // Crossing a quarter boundary must NOT advance: the episode plays through
+  const epDateBefore = await dateVal();
+  await page.evaluate(() => {
+    const a = document.getElementById('audio');
+    a.currentTime = a.duration / 4 + 0.5;
+  });
+  await page.waitForTimeout(2000);
+  assert((await dateVal()) === epDateBefore,
+    'section boundary ignored: the whole episode keeps playing');
+
+  // The natural end of the episode still advances the radio
+  await page.evaluate(() => {
+    const a = document.getElementById('audio');
+    a.currentTime = a.duration - 0.4;
+  });
+  await page.waitForFunction(
+    (prev) => document.getElementById('datePicker').value !== prev,
+    epDateBefore,
+    { timeout: 10000 }
+  );
+  assert((await dateVal()) !== epDateBefore, 'episode end advanced to a new episode');
+
+  // Back to section mode for the remaining steps
+  await page.click('#modeBtn');
+  await page.click('.mode-option[data-mode="section"]');
+  assert(await page.evaluate(() => localStorage.getItem('bsideradio-mode')) === 'section',
+    'switched back to section mode');
+
+  // 8) ERROR CAP ------------------------------------------------------------
+  console.log('\n[8] Error cap: unavailable episodes pause the radio');
   failAudio = true;
   await page.click('#nextDay'); // triggers a 404 -> cascade of forward retries
   await page.waitForFunction(() => {
