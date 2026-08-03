@@ -10,9 +10,13 @@ B-SIDE Radio is a derivative of the [`bside-player`](https://github.com/marcomau
 
 ## How it works
 
-- **Shuffle is the default and only mode.** On load the radio pre-selects a random episode + section (paused, ready). The first **play** starts it; from then on it flows continuously.
-- **Continuous flow.** Each episode is split into four quarters. When a quarter (or the whole episode) ends, the radio auto-advances to a fresh random pick and keeps playing.
-- **Crossfade between sections.** As a quarter reaches its boundary the volume fades down toward silence; the new pick then fades back up to your level, so transitions are smooth rather than a hard cut. Duration is configurable in `js/config.js` (`CROSSFADE_DURATION`, seconds; `0` restores the hard cut).
+- **Shuffle is the default and only mode.** On load the radio pre-selects a random pick (paused, ready). The first **play** starts it; from then on it flows continuously.
+- **Two listening modes**, selectable from the mode button in the bottom bar (before the sleep timer). The choice is remembered across sessions.
+  - **Sezioni casuali** (default) — picks a random date **and** a random quarter of the show, then jumps to a new pick at each section boundary. **Crossfade on.**
+  - **Puntata intera** — picks a random **date only** and plays the episode from start to finish, advancing when it ends. **Crossfade off** (no fades at all).
+  - Switching mode never interrupts what is on air: the episode playing simply starts (or stops) obeying section boundaries, and the next pick follows the new mode.
+- **Continuous flow.** When a section (or the whole episode) ends, the radio auto-advances to a fresh random pick and keeps playing.
+- **Crossfade between sections** (section mode only). As a quarter reaches its boundary the volume fades down toward silence; the new pick then fades back up to your level, so transitions are smooth rather than a hard cut. Duration is configurable in `js/config.js` (`CROSSFADE_DURATION`, seconds; `0` restores the hard cut).
 - **Transport arrows navigate the shuffle:**
   - **▶︎ next** — jump to a new random episode + section
   - **◀︎ previous** — go back through history, or restart the current section when at the start of history
@@ -21,7 +25,7 @@ B-SIDE Radio is a derivative of the [`bside-player`](https://github.com/marcomau
 
 ### Controls kept
 
-Play/pause · skip −30s / +30s · previous / next (shuffle navigation) · sleep timer · light/dark theme · info · volume.
+Play/pause · skip −30s / +30s · previous / next (shuffle navigation) · listening mode · sleep timer · light/dark theme · info · volume.
 
 ### Controls removed vs. the player
 
@@ -75,7 +79,8 @@ These are the audio/streaming engine. Do **not** diverge their public API here �
 
 These files are radio-specific and are expected to differ:
 
-- `random.js` — rewritten: shuffle is the default mode, boots via `startRadio()`, and owns the transport-arrow navigation.
+- `random.js` — rewritten: shuffle is the default mode, boots via `startRadio()`, owns the transport-arrow navigation, the two listening modes and the crossfade.
+- `mode.js` — new: the listening-mode button/popup (radio-only UI).
 - `app.js` — no favorites/segment/date wiring; boots the radio after init.
 - `ui.js` — trimmed DOM map; `updateNav`/`updateActiveSegment` are safe no-ops for the removed controls.
 - `index.html`, `manifest.json`, `sw.js`, `css/variables.css` — branding, accent, and the trimmed layout.
@@ -117,7 +122,8 @@ b-side-radio/
 │   ├── ui.js           # UI interactions
 │   ├── theme.js        # Theme management
 │   ├── sleep.js        # Sleep timer
-│   ├── random.js       # Shuffle radio engine (default mode)
+│   ├── random.js       # Shuffle radio engine (picks, modes, crossfade)
+│   ├── mode.js         # Listening-mode selector (button + popup)
 │   ├── install.js      # PWA install + Service Worker registration
 │   ├── info.js         # Info popup (version, credits)
 │   ├── toast.js        # Toast notifications

@@ -8,6 +8,7 @@ import { initPositionTracking, initLifecycleManagement, initAudioEvents, initPla
 import { initTheme } from './theme.js';
 import { initSleep } from './sleep.js';
 import { initRandom, startRadio } from './random.js';
+import { initMode } from './mode.js';
 import { initMediaSession } from './mediasession.js';
 import { initInstall, registerServiceWorker } from './install.js';
 import { initInfo } from './info.js';
@@ -39,6 +40,7 @@ function init() {
   initTheme();
   initSleep();
   initRandom();
+  initMode();
   initMediaSession();
   initInstall();
   initInfo();

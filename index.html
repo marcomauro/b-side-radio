@@ -74,6 +74,7 @@
     </div>
     <div class="bottom-bar">
       <div class="secondary-controls">
+        <button class="secondary-btn" id="modeBtn" title="Modalità"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" id="modeIcon"></svg></button>
         <button class="secondary-btn" id="sleepBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="sleepIcon"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span class="sleep-countdown" id="sleepCountdown" style="display:none;"></span></button>
         <button class="secondary-btn" id="volumeNavBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="volumeIcon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg></button>
       </div>
@@ -96,6 +97,22 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/></svg>
           <div class="volume-slider" id="volumeSlider"><div class="volume-fill" id="volumeFill"></div></div>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="popup-overlay" id="modeOverlay">
+    <div class="popup-content">
+      <div class="popup-header"><h3>Modalità di ascolto</h3></div>
+      <div class="mode-options">
+        <div class="mode-option" data-mode="section">
+          <div class="mode-option-title">Sezioni casuali</div>
+          <div class="mode-option-desc">Data e sezione casuali, con dissolvenza</div>
+        </div>
+        <div class="mode-option" data-mode="episode">
+          <div class="mode-option-title">Puntata intera</div>
+          <div class="mode-option-desc">Data casuale, puntata dall'inizio alla fine</div>
         </div>
       </div>
     </div>

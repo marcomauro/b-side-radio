@@ -451,6 +451,37 @@
   width: 100%;
 }
 
+/* Mode Options (listening-mode selector) */
+.mode-options {
+  padding: 0 0 8px;
+}
+
+.mode-option {
+  padding: 14px 24px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.mode-option:active {
+  background: var(--control-hover);
+}
+
+.mode-option.selected {
+  color: var(--accent);
+}
+
+.mode-option-title {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.mode-option-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
 /* Sleep Options */
 .sleep-options {
   padding: 0 0 8px;
@@ -650,6 +681,7 @@
   .date-nav-btn:hover:not(:disabled),
   .secondary-btn:hover,
   .date-picker-btn:hover,
+  .mode-option:hover,
   .sleep-option:hover,
   .fav-item:hover {
     background: var(--control-hover);
