@@ -5,7 +5,7 @@
 import { Engine, isPlaying, setIsPlaying } from './engine.js';
 import { formatTime, formatDate, buildUrl } from './utils.js';
 import { savePositionToStorage, loadPositionFromStorage } from './storage.js';
-import { clearRecoveryTimers, scheduleRecovery, recoverySuccess, executeRecovery } from './network.js';
+import { clearRecoveryTimers, scheduleRecovery, recoverySuccess, executeRecovery, checkStall } from './network.js';
 import { elements, updatePlayIcon, updateBufferHealth, getProgressDragging, updateNav, updateActiveSegment } from './ui.js';
 import { updateMediaSession, updatePositionState } from './mediasession.js';
 import { showToast } from './toast.js';
@@ -30,6 +30,7 @@ export function initPositionTracking() {
         savePositionToStorage(elements.datePicker.value);
       }
     }
+    checkStall();
   }, 1000);
 }
 
@@ -56,12 +57,25 @@ export function initLifecycleManagement() {
 }
 
 /**
+ * True when the current 'error' means the episode itself is unavailable
+ * (MEDIA_ERR_SRC_NOT_SUPPORTED before the source ever loaded), as opposed to a
+ * recoverable mid-stream failure. Shared with the shuffle (random.js) so both
+ * layers classify the same error the same way.
+ * @returns {boolean}
+ */
+export function isUnavailableError() {
+  const err = Engine.audio.error;
+  return !!(err && err.code === 4 && !Engine.sourceLoaded && navigator.onLine);
+}
+
+/**
  * Inizializza tutti gli eventi audio
  */
 export function initAudioEvents() {
   const audio = Engine.audio;
 
   audio.addEventListener('loadedmetadata', function() {
+    Engine.sourceLoaded = true;
     elements.remainingTime.textContent = '-' + formatTime(audio.duration);
     updatePositionState();
   });
@@ -73,6 +87,10 @@ export function initAudioEvents() {
       }
       audio.play().catch(function() {});
     }
+  });
+
+  audio.addEventListener('progress', function() {
+    Engine.stall.lastProgress = Date.now();
   });
 
   audio.addEventListener('playing', function() {
@@ -135,8 +153,10 @@ export function initAudioEvents() {
 
     if (!Engine.intent.shouldBePlaying) return;
 
-    // Errore 4 = MEDIA_ERR_SRC_NOT_SUPPORTED (puntata non disponibile)
-    if (err && err.code === 4 && !Engine.recovery.isActive && navigator.onLine) {
+    // Puntata non disponibile solo se la sorgente non ha MAI caricato i
+    // metadati: un errore a metà stream (anche codice 4) è un problema di rete
+    // e va recuperato sulla stessa puntata, alla stessa posizione.
+    if (isUnavailableError()) {
       Engine.intent.shouldBePlaying = false;
       clearRecoveryTimers();
       showToast('Puntata non disponibile', 'error', 4000);
@@ -171,6 +191,7 @@ export function updatePlayer() {
   Engine.recovery.attempt = 0;
   Engine.recovery.isActive = false;
   Engine.intent.shouldBePlaying = false;
+  Engine.sourceLoaded = false;
 
   Engine.audio.src = url;
 

@@ -4,7 +4,7 @@
 
 // NOTE: must differ from the bside-player cache name. Two service workers that
 // share a cache name on the same device evict each other's assets.
-const CACHE_NAME = 'bsideradio-cache-v3';
+const CACHE_NAME = 'bsideradio-cache-v4';
 
 // Asset statici da cachare all'installazione
 const STATIC_ASSETS = [
@@ -97,24 +97,18 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // === AUDIO STREAMING: Network Only ===
-  // Non cachare mai l'audio - deve sempre passare dalla rete
+  // === AUDIO STREAMING: never intercepted ===
+  // The mp3 stream is left entirely to the browser's media stack: it issues
+  // HTTP Range requests and transparently retries/resumes them. Proxying it
+  // through respondWith() added nothing (audio is never cached) and broke
+  // playback: any network hiccup on a range request was turned into a fake
+  // 503, which the <audio> element reports as MEDIA_ERR_SRC_NOT_SUPPORTED —
+  // i.e. "episode unavailable" — stopping the radio or skipping the episode.
   if (url.hostname === 'media.capital.it' ||
       url.pathname.endsWith('.mp3')) {
-    event.respondWith(
-      fetch(event.request)
-        .catch((err) => {
-          console.log('[SW] Audio fetch failed:', err);
-          // Restituisci un errore gestibile
-          return new Response(null, {
-            status: 503,
-            statusText: 'Audio not available offline'
-          });
-        })
-    );
     return;
   }
-  
+
   // === CROSS-ORIGIN: go to the network without caching ===
   if (url.origin !== self.location.origin) return;
 

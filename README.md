@@ -20,7 +20,7 @@ B-SIDE Radio is a derivative of the [`bside-player`](https://github.com/marcomau
 - **Transport arrows navigate the shuffle:**
   - **▶︎ next** — jump to a new random episode + section
   - **◀︎ previous** — go back through history, or restart the current section when at the start of history
-- **Resilient.** If an episode is unavailable it warns and moves on to a new pick, pausing the radio after several consecutive failures.
+- **Resilient.** If an episode is unavailable it warns and moves on to a new pick, pausing the radio after several consecutive failures. A network failure *mid-stream* is never mistaken for an unavailable episode: the radio reloads the stream and resumes the same episode where it stopped. A stall watchdog reloads the stream when playback is stuck (no progress, no data arriving) for 10 s. The audio stream bypasses the service worker entirely.
 - **Random range** (weekdays only, weekends excluded) is configured in `js/config.js` (`RANDOM_RANGE_START` / `RANDOM_RANGE_END`).
 
 ### Controls kept

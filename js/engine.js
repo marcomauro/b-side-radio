@@ -9,6 +9,20 @@ export const Engine = {
   audio: null,
   currentUrl: '',
 
+  // True once the current episode's metadata has loaded. An error BEFORE this
+  // means the episode is unavailable; an error AFTER it is a mid-stream
+  // network failure that must be recovered in place (same episode, same spot).
+  sourceLoaded: false,
+
+  // Stall watchdog: detects playback that should be running but is stuck
+  // (e.g. buffering forever after a network drop) and reloads the stream.
+  stall: {
+    lastTime: -1,
+    stuckSince: 0,
+    lastProgress: 0,   // last 'progress' event: data is still arriving
+    timeout: 10000
+  },
+
   // Tracciamento posizione
   position: {
     current: 0,

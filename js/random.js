@@ -31,7 +31,7 @@ import { Engine } from './engine.js';
 import { RANDOM_RANGE_START, RANDOM_RANGE_END, CROSSFADE_DURATION } from './config.js';
 import { formatDate } from './utils.js';
 import { elements, updateActiveSegment } from './ui.js';
-import { updatePlayer, setShuffleNavigator } from './audio.js';
+import { updatePlayer, setShuffleNavigator, isUnavailableError } from './audio.js';
 import { updateMediaSession } from './mediasession.js';
 import { showToast } from './toast.js';
 
@@ -353,11 +353,12 @@ function onEnded() {
 
 /**
  * On an unavailable episode, move on to a new one after the "episode
- * unavailable" warning, capping consecutive failures.
+ * unavailable" warning, capping consecutive failures. Mid-stream failures of
+ * an episode that was already loading fine are NOT skipped: the engine's
+ * recovery (network.js) resumes the same episode at the same position.
  */
 function onError() {
-  const err = Engine.audio.error;
-  if (err && err.code === 4) {
+  if (isUnavailableError()) {
     advancing = false;
     errorStreak++;
     if (errorStreak >= MAX_CONSECUTIVE_ERRORS) {

@@ -37,7 +37,7 @@ import { mkdirSync } from 'node:fs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const SHOTS = join(__dirname, 'screenshots');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const CHROME = process.env.CHROME_PATH || '/opt/pw-browsers/chromium';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
