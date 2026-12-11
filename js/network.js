@@ -182,8 +182,11 @@ export function executeRecovery() {
   Engine.recovery.isActive = true;
   Engine.recovery.attempt++;
 
+  // A failed element cannot be resumed with play()/seek: reload straight away.
   const strategies = ['seek', 'play', 'reload'];
-  Engine.recovery.strategy = strategies[Engine.recovery.attempt % strategies.length];
+  Engine.recovery.strategy = Engine.audio.error
+    ? 'reload'
+    : strategies[Engine.recovery.attempt % strategies.length];
 
   startWatchdog();
 
@@ -195,12 +198,7 @@ export function executeRecovery() {
         scheduleRecovery();
       });
     } else if (Engine.recovery.strategy === 'reload') {
-      Engine.audio.src = Engine.currentUrl;
-      Engine.audio.load();
-      Engine.audio.currentTime = Engine.position.current;
-      Engine.audio.play().catch(function() {
-        scheduleRecovery();
-      });
+      reloadSource();
     } else {
       Engine.audio.play().catch(function() {
         scheduleRecovery();
@@ -209,6 +207,74 @@ export function executeRecovery() {
   } catch (e) {
     scheduleRecovery();
   }
+}
+
+/**
+ * Reloads the current episode's stream and resumes from Engine.position.current.
+ * The seek is deferred to loadedmetadata: before metadata the element has no
+ * duration and a seek is not reliable. Reading the position at that moment
+ * (not now) lets a pending section-seek handler in random.js win.
+ */
+function reloadSource() {
+  const audio = Engine.audio;
+  if (!Engine.currentUrl) return;
+
+  audio.addEventListener('loadedmetadata', function onMeta() {
+    audio.removeEventListener('loadedmetadata', onMeta);
+    const t = Engine.position.current;
+    if (t > 0 && audio.duration && t < audio.duration - 1) {
+      audio.currentTime = t;
+    }
+  });
+
+  audio.src = Engine.currentUrl;
+  audio.load();
+  audio.play().catch(function(e) {
+    // AbortError = superseded by a newer load: whoever loaded it owns playback.
+    if (e && e.name === 'AbortError') return;
+    scheduleRecovery();
+  });
+}
+
+/**
+ * Stall watchdog tick (call about once per second). If the user wants the
+ * radio on and the element is not paused, but for Engine.stall.timeout ms
+ * neither currentTime has moved nor any data has arrived ('progress'), the
+ * stream is stuck (typically buffering forever
+ * after a network drop, which never fires 'pause' so executeRecovery() would
+ * bail on isPlaying). Force a reload at the saved position.
+ */
+export function checkStall() {
+  const audio = Engine.audio;
+  const st = Engine.stall;
+  const now = Date.now();
+
+  const shouldRun = Engine.intent.shouldBePlaying && !audio.paused && !audio.ended;
+  if (!shouldRun || Math.abs(audio.currentTime - st.lastTime) > 0.05) {
+    st.lastTime = audio.currentTime;
+    st.stuckSince = now;
+    return;
+  }
+
+  if (!navigator.onLine) {
+    // Nothing to reload from; restart the clock so recovery happens promptly
+    // (but not instantly) once the connection is back.
+    st.stuckSince = now - st.timeout / 2;
+    return;
+  }
+
+  // Bytes still arriving = the browser is making headway (slow link, initial
+  // buffering): a reload would only throw that work away.
+  if (now - Math.max(st.stuckSince, st.lastProgress) < st.timeout) return;
+  if (Engine.recovery.attempt >= Engine.recovery.maxAttempts) return;
+
+  st.stuckSince = now;
+  if (audio.currentTime > 0) Engine.position.current = audio.currentTime;
+
+  clearRecoveryTimers();
+  Engine.recovery.isActive = true;
+  Engine.recovery.attempt++;
+  reloadSource();
 }
 
 /**
